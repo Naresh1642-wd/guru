@@ -1,4 +1,4 @@
-import os, math, html
+import os, math, html, json
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 E = lambda s: html.escape(str(s), quote=True)
@@ -348,84 +348,161 @@ vendor(slug='nadha-ensemble', cat='music', name='Nadha Ensemble', tag='Live nada
        addons=[('Extra hour', '₹7,000'), ('Vocalist for reception', '₹15,000'), ('Travel beyond 50 km', '₹25 per km')])
 
 OCCASIONS = [
-    ('Wedding & reception', 'The full set, from the muhurtham feast to the reception DJ.', ['Catering', 'Decoration', 'Photography & video', 'Music']),
-    ('Birthday party', 'Themed setups, a showpiece cake and a photobooth for the kids.', ['Decoration', 'Cakes', 'Photobooth']),
-    ('Corporate event', 'Buffets, branded décor and sound for town halls and annual nights.', ['Catering', 'Music', 'Photography & video']),
-    ('Housewarming & pooja', 'Home-style meals, flower décor and live traditional music.', ['Catering', 'Decoration', 'Music']),
+    ('Wedding & reception', 'The full set, from the muhurtham feast to the reception DJ.', ['Catering', 'Decoration', 'Photography & video', 'Music & entertainment'], 350),
+    ('Birthday party', 'Themed setups, a showpiece cake and a photobooth for the kids.', ['Decoration', 'Cakes, desserts & live counters', 'Photography & video'], 80),
+    ('Corporate event', 'Buffets, branded décor and sound for town halls and annual nights.', ['Catering', 'Music & entertainment', 'Photography & video'], 200),
+    ('Housewarming & pooja', 'Home-style meals, flower décor and live traditional music.', ['Catering', 'Decoration', 'Music & entertainment'], 100),
+]
+
+STORIES = [
+    ('Karthik S.', 'Bought 2020 Maruti Swift ZXi · Chennai', 'The 140-point inspection sheet matched what my own mechanic found, and RC transfer took less than two weeks without me visiting the RTO.'),
+    ('Meera & Arvind', 'Wedding in Mylapore · 450 guests', 'Using the event planner saved us days of phone calls — Annapoorna Caterers and Petal & Pillar worked off one combined schedule.'),
+    ('Deepak R.', 'Bought 2021 Hyundai Creta SX · Bengaluru', 'Booked a home test drive on Friday evening and used the EMI calculator to match our bank rate. Transparent pricing with zero surprises.'),
+]
+
+FAQS = [
+    ('Are the car prices fixed or negotiable?', 'Every car is priced up front after our 140-point inspection. That price already includes RC ownership transfer, cleaning, and our 6-month engine & gearbox warranty — no surprise handling fees.'),
+    ('Can I take a test drive at home?', 'Yes. Within Chennai, Bengaluru, Hyderabad, and Coimbatore city limits, we bring available cars to your home or office for a 30-minute test drive.'),
+    ('What does the 7-day return window cover?', 'If you drive up to 500 km within 7 days of delivery and feel the car is not right for you, you can return it or swap for another car on our forecourt.'),
+    ('How do combined event quotes work?', 'Pick the services you need or use the Event Budget Estimator on our events page. Within 48 hours we confirm availability with each vendor and send one consolidated quote with a 30% booking advance.'),
 ]
 
 # ------------------------------------------------------------------ page shell
-LOGO = ('<svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#e0432a"/>'
-        '<path d="M7,21 L9,16 C10,13.5 12,12 14.5,12 L20,12 C22.5,12 24,13.5 25.5,16 L27,21 Z" fill="#fff"/>'
-        '<circle cx="12" cy="22" r="3" fill="#1c1f23"/><circle cx="23" cy="22" r="3" fill="#1c1f23"/>'
-        '<circle cx="26" cy="7.5" r="2.5" fill="#f2a93b"/><circle cx="19" cy="6" r="1.6" fill="#f2a93b"/><circle cx="31" cy="12" r="1.6" fill="#f2a93b"/></svg>')
+LOGO = ('<svg viewBox="0 0 36 36" aria-hidden="true">'
+        '<defs><linearGradient id="rg-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2573f"/><stop offset="1" stop-color="#c92d17"/></linearGradient></defs>'
+        '<rect width="36" height="36" rx="10" fill="url(#rg-logo)"/>'
+        '<path d="M10.5 26V10h7.8c3.6 0 6 2 6 5.2 0 2.5-1.5 4.2-3.9 4.8L25 26h-4.1l-4.1-5.5h-2.5V26h-3.8zm3.8-8.6h3.6c1.6 0 2.6-.8 2.6-2.1s-1-2.1-2.6-2.1h-3.6v4.2z" fill="#fff"/>'
+        '<circle cx="28.5" cy="7.5" r="2.6" fill="#f5a623"/><circle cx="23.5" cy="5.5" r="1.4" fill="#ffe09e"/></svg>')
 
-FORM_JS = ('<script>{for(const f of document.querySelectorAll("form[data-ok]")){f.addEventListener("submit",e=>{e.preventDefault();'
-           'const n=(f.querySelector("[name=name]")||{}).value||"";const ok=f.querySelector(".ok");'
-           'ok.textContent=(n?"Thanks, "+n.trim()+". ":"Thanks. ")+f.dataset.ok;f.classList.add("sent");ok.setAttribute("tabindex","-1");ok.focus()})}}</script>')
+HEART_ICO = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 17.2s-6.5-4.1-7.8-8.2C1.2 6 3.3 3.5 6 3.5c1.7 0 3.1.9 4 2.2.9-1.3 2.3-2.2 4-2.2 2.7 0 4.8 2.5 3.8 5.5-1.3 4.1-7.8 8.2-7.8 8.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+CMP_ICO = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 6h12M13 3l3 3-3 3M16 14H4M7 11l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+SEARCH_ICO = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+SHARE_ICO = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="15" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="5" cy="10" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="15.5" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.8 9l6.4-3.5M6.8 11l6.4 3.5" stroke="currentColor" stroke-width="1.6"/></svg>'
+
 DEMO_NOTE = 'This is a demo website, so the form is not connected yet and nothing has been sent. Connect it to your email or booking system to receive enquiries.'
 
 
-def page(name, ttl, body, active='', desc='', forms=False):
+def json_script(el_id, data):
+    raw = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
+    return f'<script type="application/json" id="{el_id}">{raw}</script>'
+
+
+def cars_payload():
+    return [
+        dict(
+            slug=c['slug'], title=title(c), variant=c['variant'], year=c['year'],
+            km=c['km'], fuel=c['fuel'], gear=c['gear'], owner=c['owner'], city=c['city'],
+            price=c['price'], type=c['type'], typeLabel=TNAME[c['type']],
+            colour=c['colour'], cname=c['cname'], status=c['status'], statusLabel=SNAME[c['status']],
+            engine=c['engine'], power=c['power'], torque=c['torque'], mileage=c['mileage'],
+            seats=c['seats'], boot=c['boot'], feats=c['feats'],
+            score=round(sum(c['scores']) / len(c['scores']) / 10, 1),
+            order=ORDER[c['status']],
+        )
+        for c in CARS
+    ]
+
+
+def vendors_payload():
+    return [
+        dict(
+            slug=v['slug'], cat=v['cat'], catName=CNAME[v['cat']], name=v['name'],
+            tag=v['tag'], start=v['start'], unit=v['unit'], guests=v['guests'],
+            areas=v['areas'], lead=v['lead'], pk=v['pk'], items=v['items'],
+            bg=v['bg'], ac=v['ac'],
+        )
+        for v in V
+    ]
+
+
+def page(name, ttl, body, active='', desc='', extra=''):
     p = '../' if '/' in name else ''
     nav = [('index.html', 'Home', 'home'), ('cars.html', 'Used cars', 'cars'), ('events.html', 'Event services', 'events'), ('index.html#contact', 'Contact', 'contact')]
     links = ''.join(f'<a href="{p}{h}"{" aria-current=\"page\"" if k == active else ""}>{t}</a>' for h, t, k in nav)
-    foot_cars = ''.join(f'<li><a href="{p}cars.html">{n}</a></li>' for _, n in TYPES)
+    foot_cars = ''.join(f'<li><a href="{p}cars.html?type={k}">{n}</a></li>' for k, n in TYPES)
     foot_ev = ''.join(f'<li><a href="{p}events.html#{k}">{n}</a></li>' for k, n, _ in CATS)
+    theme_boot = '<script>try{var t=localStorage.getItem("af_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>'
+    drawer = '''<div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+<aside id="shortlist-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="shortlist-title" hidden>
+<div class="drawer-head"><h2 id="shortlist-title" style="font-size:20px">Your shortlist</h2><button type="button" id="shortlist-close" class="icon-btn" aria-label="Close shortlist">&times;</button></div>
+<div id="shortlist-body" class="drawer-body"></div>
+<div id="shortlist-foot" class="drawer-foot"></div>
+</aside>'''
     doc = f'''<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-root="{p}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{E(ttl)}</title>
-<meta name="description" content="{E(desc or 'AutoFete: inspected second-hand cars and event services — catering, decoration, cakes, photography and music.')}">
+<meta name="description" content="{E(desc or 'Ragavendra: inspected second-hand cars and event services — catering, decoration, cakes, photography and music.')}">
+{theme_boot}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="{p}css/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap nav">
-<a class="brand" href="{p}index.html">{LOGO}AutoFete</a>
+<a class="brand" href="{p}index.html">{LOGO}Ragavendra</a>
 <nav class="links" aria-label="Main">{links}</nav>
-<a class="btn sm" href="{p}cars.html">Browse cars</a>
+<div class="nav-tools">
+<button type="button" id="theme-btn" class="tool-btn" aria-label="Toggle colour theme">Theme</button>
+<button type="button" id="shortlist-btn" class="tool-btn" aria-label="Open saved shortlist">{HEART_ICO}<span>Saved</span><span id="shortlist-count" class="count-pill" hidden>0</span></button>
+<a class="btn sm nav-cta" href="{p}cars.html">Browse cars</a>
+</div>
 </div></header>
 <main>
 {body}
 </main>
 <footer class="foot"><div class="wrap">
 <div class="foot-grid">
-<div><a class="brand" href="{p}index.html">{LOGO}AutoFete</a><p>Inspected second-hand cars and trusted event services, in one place.</p></div>
+<div><a class="brand" href="{p}index.html">{LOGO}Ragavendra</a><p>Inspected second-hand cars and trusted event services, in one place.</p></div>
 <div><h4>Used cars</h4><ul>{foot_cars}</ul></div>
 <div><h4>Event services</h4><ul>{foot_ev}</ul></div>
-<div><h4>Visit</h4><ul><li>42 Anna Salai, Teynampet, Chennai 600018</li><li>+91 98400 12345</li><li>hello@autofete.example</li><li>Mon – Sat, 9:30 am – 7:30 pm</li></ul></div>
+<div><h4>Visit</h4><ul><li>142 Avinashi Road, Peelamedu, Coimbatore 641004</li><li>+91 98400 12345</li><li>hello@ragavendra.example</li><li>Mon – Sat, 9:30 am – 7:30 pm</li></ul></div>
 </div>
-<p class="legal">© 2026 AutoFete. Listings, vendors, prices and contact details on this site are sample content for demonstration.</p>
+<p class="legal">© 2026 Ragavendra. Listings, vendors, prices and contact details on this site are sample content for demonstration.</p>
 </div></footer>
-{FORM_JS if forms else ''}
+{drawer}
+<button type="button" id="back-top" class="back-top" aria-label="Back to top">↑</button>
+{extra}
+<script src="{p}js/app.js" defer></script>
 </body>
 </html>
 '''
     path = os.path.join(OUT, name)
-    with open(path, 'w') as f:
+    with open(path, 'w', encoding='utf-8') as f:
         f.write(doc)
 
 
 def car_card(c, p=''):
     e = emi(c['price'])
-    return f'''<a class="card" href="{p}cars/{c['slug']}.html" data-type="{c['type']}" data-status="{c['status']}">
-<div class="shot"><span class="tag {c['status']}">{SNAME[c['status']]}</span>{car_side(c['colour'], c['type'], 'c' + c['slug'][:12].replace('-', '') + p.replace('.', 'u').replace('/', ''), f"{c['cname']} {c['model']}, side view")}</div>
-<div class="info"><h3>{E(title(c))}</h3><p class="variant">{E(c['variant'])} · {c['fuel']} · {E(c['gear'])}</p>
+    overall = round(sum(c['scores']) / len(c['scores']) / 10, 1)
+    t_str = title(c)
+    return f'''<article class="card" data-slug="{c['slug']}" data-type="{c['type']}" data-status="{c['status']}">
+<a class="card-link" href="{p}cars/{c['slug']}.html">
+<div class="shot"><span class="tag {c['status']}">{SNAME[c['status']]}</span><span class="score-pill" title="140-point inspection score">★ {overall}/10</span>{car_side(c['colour'], c['type'], 'c' + c['slug'][:12].replace('-', '') + p.replace('.', 'u').replace('/', ''), f"{c['cname']} {c['model']}, side view")}</div>
+<div class="info"><h3>{E(t_str)}</h3><p class="variant">{E(c['variant'])} · {c['fuel']} · {E(c['gear'])}</p>
 <ul class="facts"><li>{inr(c['km'], False)} km</li><li>{c['owner']} owner</li><li>{E(c['city'])}</li></ul>
-<div class="price"><strong>{inr(c['price'])}</strong><span>EMI from {inr(e)}/mo</span></div></div></a>'''
+<div class="price"><strong>{inr(c['price'])}</strong><span>EMI from {inr(e)}/mo</span></div></div></a>
+<div class="card-actions">
+<button type="button" class="chip-btn" data-save-kind="car" data-save-slug="{c['slug']}" data-save-title="{E(t_str)}" data-save-sub="{E(c['city'])} · {inr(c['km'], False)} km" data-save-price="{inr(c['price'])}" data-save-href="cars/{c['slug']}.html" data-save-colour="{c['colour']}" aria-pressed="false">{HEART_ICO}<span class="save-label">Save</span></button>
+<button type="button" class="chip-btn" data-cmp-slug="{c['slug']}" aria-pressed="false">{CMP_ICO}<span class="cmp-label">Compare</span></button>
+<a class="view-go" href="{p}cars/{c['slug']}.html">Details →</a>
+</div></article>'''
 
 
 def vendor_card(v, p=''):
-    return f'''<a class="card vcard" href="{p}events/{v['slug']}.html">
-<div class="art">{illus(v['cat'], v['bg'], v['fg'], v['ac'], 'v' + v['slug'][:10].replace('-', ''), CNAME[v['cat']] + ' illustration')}</div>
+    return f'''<article class="card vcard" data-slug="{v['slug']}" data-cat="{v['cat']}">
+<a class="card-link" href="{p}events/{v['slug']}.html">
+<div class="art">{illus(v['cat'], v['bg'], v['fg'], v['ac'], 'v' + v['slug'][:10].replace('-', ''), CNAME[v['cat']] + ' illustration')}<span class="pkg-pill">{len(v['pk'])} packages</span></div>
 <div class="info"><h3>{E(v['name'])}</h3><p class="variant">{E(v['tag'])}</p>
-<ul class="facts"><li>{E(v['guests'])}</li></ul>
-<div class="price"><span class="from">{inr(v['start'])} <small>{v['unit']}</small></span><span class="cta">View packages →</span></div></div></a>'''
+<ul class="facts"><li>{E(v['guests'])}</li><li>{E(v['areas'].split(',')[0])}</li></ul>
+<div class="price"><span class="from">{inr(v['start'])} <small>{v['unit']}</small></span><span class="cta">View packages →</span></div></div></a>
+<div class="card-actions">
+<button type="button" class="chip-btn" data-save-kind="vendor" data-save-slug="{v['slug']}" data-save-title="{E(v['name'])}" data-save-sub="{E(CNAME[v['cat']])}" data-save-price="{inr(v['start'])} {v['unit']}" data-save-href="events/{v['slug']}.html" data-save-colour="{v['ac']}" data-save-cat="{E(CNAME[v['cat']])}" aria-pressed="false">{HEART_ICO}<span class="save-label">Save</span></button>
+<a class="view-go" href="{p}events/{v['slug']}.html#enquire">Check date →</a>
+</div></article>'''
 
 # ------------------------------------------------------------------ home
 def hero_scene():
@@ -465,14 +542,60 @@ def build_home():
     avail = [c for c in CARS if c['status'] == 'available']
     tiles = ''.join(f'''<a class="tile" href="events.html#{k}"><div class="art">{illus(k, v['bg'], v['fg'], v['ac'], 't' + k, n + ' illustration')}</div><div><h3>{n}</h3><p>{sum(1 for x in V if x['cat'] == k)} vendors</p></div></a>'''
                     for (k, n, _), v in ((c, next(x for x in V if x['cat'] == c[0])) for c in CATS))
+    stories_html = ''.join(f'''<article class="story"><blockquote>“{E(q)}”</blockquote><div class="story-meta"><div><strong>{E(n)}</strong><span>{E(meta)}</span></div></div></article>''' for n, meta, q in STORIES)
+    faq_html = ''.join(f'''<details><summary>{E(q)}</summary><p>{E(a)}</p></details>''' for q, a in FAQS)
     body = f'''
 <section class="hero">
-<div class="wrap hero-text">
+<div class="wrap hero-grid">
+<div class="hero-text">
+<span class="hero-eyebrow">Coimbatore · Chennai · Bengaluru · Hyderabad</span>
 <h1>Drive home a good car. Throw a great party.</h1>
-<p>Browse inspected second-hand cars with full histories, and book caterers, decorators, bakers, photographers and musicians for your next event — all from one place.</p>
+<p>Browse inspected second-hand cars with transparent histories, and book caterers, decorators, bakers, photographers and musicians — all from one place.</p>
 <div class="hero-cta"><a class="btn" href="cars.html">Browse used cars</a><a class="btn ghost" href="events.html">Plan an event</a></div>
+<div class="hero-metrics">
+<div><b>{len(avail)} cars ready</b><span>140-point inspected</span></div>
+<div><b>{len(V)} vendors</b><span>{len(V) * 3} fixed packages</span></div>
+<div><b>0 hidden fees</b><span>RC transfer included</span></div>
 </div>
+</div>
+<div class="hero-stage">
 {hero_scene()}
+<div class="hero-float">
+<span class="hero-pill">6-month engine &amp; gearbox warranty</span>
+<span class="hero-pill">Combined event quotes in 48 hrs</span>
+</div>
+</div>
+</div>
+</section>
+
+<section class="wrap finder-wrap">
+<div class="finder" id="quick-finder">
+<div class="finder-tabs" role="tablist" aria-label="Quick finder">
+<button type="button" class="finder-tab active" role="tab" aria-selected="true" data-finder-tab="cars">Find a used car</button>
+<button type="button" class="finder-tab" role="tab" aria-selected="false" data-finder-tab="events">Plan an event</button>
+</div>
+<div data-finder-panel="cars">
+<form id="qf-cars-form" class="finder-row">
+<div class="field"><label for="qf-q">Search make, model or city</label><input id="qf-q" name="q" type="text" placeholder="e.g. Creta, Swift, Bengaluru, sunroof"></div>
+<div class="field"><label for="qf-type">Body type</label><select id="qf-type" name="type"><option value="all">All body types</option>{''.join(f'<option value="{k}">{n}</option>' for k, n in TYPES)}</select></div>
+<div class="field"><label for="qf-max">Max budget</label><select id="qf-max" name="max"><option value="0">Any budget</option><option value="700000">Under ₹7 lakh</option><option value="1000000">Under ₹10 lakh</option><option value="1500000">Under ₹15 lakh</option></select></div>
+<button class="btn" type="submit">Search cars</button>
+</form>
+</div>
+<div data-finder-panel="events" hidden>
+<form id="qf-events-form" class="finder-row ev">
+<div class="field"><label for="qf-occ">Occasion</label><select id="qf-occ" name="occ">{''.join(f'<option>{t}</option>' for t, _, _, _ in OCCASIONS)}<option>Other</option></select></div>
+<div class="field"><label for="qf-guests">Estimated guests</label><input id="qf-guests" name="guests" type="number" min="20" max="2000" value="200"></div>
+<button class="btn gold" type="submit">Estimate &amp; plan</button>
+</form>
+</div>
+</div>
+<div class="trust-strip">
+<div class="trust-item"><span class="trust-icon">140</span><div><strong>140-point check</strong><span>Engine, paint, tyres &amp; electronics scored</span></div></div>
+<div class="trust-item"><span class="trust-icon">6m</span><div><strong>6-month warranty</strong><span>Engine &amp; gearbox cover on every car</span></div></div>
+<div class="trust-item"><span class="trust-icon">7d</span><div><strong>7-day return</strong><span>Up to 500 km peace-of-mind window</span></div></div>
+<div class="trust-item"><span class="trust-icon">48h</span><div><strong>Combined quotes</strong><span>One event plan across all {len(V)} vendors</span></div></div>
+</div>
 </section>
 
 <section class="wrap band">
@@ -485,7 +608,7 @@ def build_home():
 </section>
 
 <section class="wrap band" style="padding-top:0">
-<div class="sec-head"><div><h2>Available now</h2><p>A few of the cars on our forecourt this week.</p></div><a href="cars.html">All {len(CARS)} cars →</a></div>
+<div class="sec-head"><div><h2>Available now</h2><p>A few of the cars on our forecourt this week. Save or compare up to three side by side.</p></div><a href="cars.html">All {len(CARS)} cars →</a></div>
 <div class="grid">{''.join(car_card(c) for c in avail[:3])}</div>
 </section>
 
@@ -497,19 +620,56 @@ def build_home():
 <section class="band" style="background:var(--panel)"><div class="wrap">
 <h2 style="margin-bottom:28px">Buying a car with us</h2>
 <ol class="steps">
-<li><h3>Choose online</h3><p>Filter by body type and see photos, specs, inspection scores and service records.</p></li>
+<li><h3>Choose online</h3><p>Filter by body type, budget or city and check inspection scores and service records.</p></li>
 <li><h3>Test drive</h3><p>Book a slot at the hub or ask for a drive from your home within city limits.</p></li>
-<li><h3>Finance & paperwork</h3><p>We arrange the loan if you need one and handle the RC transfer and insurance.</p></li>
+<li><h3>Finance &amp; paperwork</h3><p>We arrange the loan if you need one and handle the RC transfer and insurance.</p></li>
 <li><h3>Drive away</h3><p>Every car comes with a 6-month engine and gearbox warranty and a 7-day return window.</p></li>
 </ol></div></section>
 
-<section class="wrap band" id="contact">
+<section class="wrap band" id="sell">
+<div class="sell-grid">
+<div>
+<h2>Selling or exchanging your car?</h2>
+<p class="lead" style="margin-top:12px">Get an instant ballpark valuation in seconds, then book a physical inspection at our Coimbatore hub or at your doorstep.</p>
+<ul class="ticks" style="columns:1;margin-top:16px">
+<li>Same-day bank transfer once documents are verified</li>
+<li>Free RC transfer &amp; loan foreclosure assistance</li>
+<li>Upgrade bonus when trading in for a Ragavendra car</li>
+</ul>
+</div>
+<div class="sell-box" id="sell-estimator">
+<h3>Instant valuation estimator</h3>
+<div class="row2">
+<div class="field"><label for="se-type">Body type</label><select id="se-type"><option value="hatchback">Hatchback</option><option value="sedan">Sedan</option><option value="suv" selected>SUV / Compact SUV</option><option value="muv">MUV / 7-seater</option></select></div>
+<div class="field"><label for="se-year">Model year</label><select id="se-year">{''.join(f'<option value="{y}"{" selected" if y == 2021 else ""}>{y}</option>' for y in range(2025, 2014, -1))}</select></div>
+</div>
+<div class="row2">
+<div class="field"><label for="se-km">Kilometres driven</label><select id="se-km"><option value="20000">Under 25,000 km</option><option value="40000" selected>25,000 – 50,000 km</option><option value="70000">50,000 – 80,000 km</option><option value="95000">80,000+ km</option></select></div>
+<div class="field"><label for="se-fuel">Fuel</label><select id="se-fuel"><option value="Petrol">Petrol</option><option value="Diesel">Diesel</option></select></div>
+</div>
+<div class="field"><label for="se-cond">Condition</label><select id="se-cond"><option value="excellent">Excellent — full service history, no dents</option><option value="good" selected>Good — minor wear, clean mechanically</option><option value="fair">Fair — needs tyres or cosmetic touch-up</option></select></div>
+<div class="sell-out"><div><span class="small">Indicative valuation</span><strong id="se-range">₹8,50,000 – ₹9,20,000</strong></div><button type="button" id="se-apply" class="btn sm">Request exact quote →</button></div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<div class="sec-head"><div><h2>Stories from recent buyers &amp; hosts</h2><p>Sample feedback showing how Ragavendra pairs cars and celebrations.</p></div></div>
+<div class="stories">{stories_html}</div>
+</div></section>
+
+<section class="wrap band">
+<div class="sec-head"><div><h2>Common questions</h2><p>Everything you need to know about inspections, warranties and event deposits.</p></div></div>
+<div class="faq-list">{faq_html}</div>
+</section>
+
+<section class="wrap band" id="contact" style="padding-top:0">
 <div class="contact-grid">
-<div><h2>Visit or get in touch</h2><p class="lead" style="margin-top:12px">Come and see the cars at our Chennai hub, or tell us about your event and we’ll put you in touch with the right vendors.</p>
+<div><h2>Visit or get in touch</h2><p class="lead" style="margin-top:12px">Come and see the cars at our Coimbatore hub, or tell us about your event and we’ll put you in touch with the right vendors.</p>
 <address>
-<div><b>Showroom</b>42 Anna Salai, Teynampet, Chennai 600018</div>
+<div><b>Showroom</b>142 Avinashi Road, Peelamedu, Coimbatore 641004</div>
 <div><b>Phone</b>+91 98400 12345 (cars) · +91 98400 67890 (events)</div>
-<div><b>Email</b>hello@autofete.example</div>
+<div><b>Email</b>hello@ragavendra.example</div>
 <div><b>Hours</b>Monday to Saturday, 9:30 am – 7:30 pm. Sunday by appointment.</div>
 </address></div>
 <form data-ok="{DEMO_NOTE}" class="pricebox">
@@ -523,31 +683,76 @@ def build_home():
 <p class="ok" role="status"></p>
 </form>
 </div>
-</section>'''
-    page('index.html', 'AutoFete — Used cars & events', body, 'home', forms=True)
+</section>
+<div id="compare-tray" class="compare-tray" hidden>
+<div id="compare-tray-items" class="compare-tray-items"></div>
+<div class="compare-tray-actions"><button type="button" id="compare-clear" class="btn ghost sm">Clear</button><button type="button" id="compare-go" class="btn sm">Compare</button></div>
+</div>
+<div id="compare-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title" hidden>
+<div class="modal-dialog"><div class="modal-head"><h2 id="compare-modal-title" style="font-size:22px">Side-by-side car comparison</h2><button type="button" id="compare-close" class="icon-btn" aria-label="Close comparison">&times;</button></div><div id="compare-body" class="modal-body"></div></div>
+</div>'''
+    page('index.html', 'Ragavendra — Used cars & events', body, 'home', extra=json_script('af-cars-data', cars_payload()))
 
 # ------------------------------------------------------------------ cars listing
 def build_cars():
     radios = '<input class="vh" type="radio" name="t" id="t-all" checked aria-label="All body types">' + ''.join(f'<input class="vh" type="radio" name="t" id="t-{k}" aria-label="{n}">' for k, n in TYPES)
     pills = '<label for="t-all">All</label>' + ''.join(f'<label for="t-{k}">{n}</label>' for k, n in TYPES)
+    cities = sorted({c['city'] for c in CARS})
+    city_opts = '<option value="all">All cities</option>' + ''.join(f'<option value="{E(ct)}">{E(ct)}</option>' for ct in cities)
     body = f'''
 <section class="phead cars"><div class="wrap"><h1>Second-hand cars for sale</h1>
-<p>{sum(c['status'] == 'available' for c in CARS)} of {len(CARS)} cars are available to test drive today. Every car is inspected, priced up front and sold with a 6-month warranty.</p></div></section>
+<p>{sum(c['status'] == 'available' for c in CARS)} of {len(CARS)} cars are available to test drive today. Filter by budget, fuel or city, and compare up to three side by side.</p></div></section>
 <section class="wrap listing">
 {radios}<input class="vh" type="checkbox" id="avail" aria-label="Show available cars only">
-<div class="filters"><div class="pills" role="group" aria-label="Body type">{pills}</div><label class="switch" for="avail">Available only</label></div>
+<div class="toolbar">
+<div class="toolbar-top">
+<div class="field search-box"><label class="vh" for="car-search">Search cars</label>{SEARCH_ICO}<input id="car-search" type="text" placeholder="Search make, model, city, sunroof, ADAS…"></div>
+<div class="field"><label class="vh" for="f-fuel">Fuel</label><select id="f-fuel" aria-label="Fuel type"><option value="all">All fuels</option><option value="Petrol">Petrol</option><option value="Diesel">Diesel</option></select></div>
+<div class="field"><label class="vh" for="f-gear">Transmission</label><select id="f-gear" aria-label="Transmission"><option value="all">All gearboxes</option><option value="Manual">Manual</option><option value="Automatic">Automatic / CVT / IVT</option></select></div>
+<div class="field"><label class="vh" for="f-city">City</label><select id="f-city" aria-label="City">{city_opts}</select></div>
+<div class="field"><label class="vh" for="f-budget">Budget</label><select id="f-budget" aria-label="Max budget"><option value="0">Any budget</option><option value="700000">Under ₹7 lakh</option><option value="1000000">Under ₹10 lakh</option><option value="1500000">Under ₹15 lakh</option><option value="2200000">Under ₹22 lakh</option></select></div>
+</div>
+</div>
+<div class="filters">
+<div class="pills" role="group" aria-label="Body type">{pills}</div>
+<div class="filters-right">
+<label class="switch" for="avail">Available only</label>
+<select id="f-sort" aria-label="Sort cars" style="width:auto;min-height:42px">
+<option value="default">Sort: Featured</option>
+<option value="price-asc">Price: Low to High</option>
+<option value="price-desc">Price: High to Low</option>
+<option value="km-asc">Lowest kilometres</option>
+<option value="year-desc">Newest year</option>
+<option value="score-desc">Highest inspection score</option>
+</select>
+<button type="button" id="cars-reset" class="btn soft sm" hidden>Reset filters</button>
+</div>
+</div>
 <div class="results">
 <div class="grid">{''.join(car_card(c) for c in CARS)}</div>
-<p class="count">Showing <b></b> cars · EMI shown for 20% down payment, 9.5% interest, 5 years</p>
+<div id="cars-empty" class="empty-state" hidden>
+<h3>No cars match those filters</h3>
+<p class="small">Try widening your budget or clearing one of the filters.</p>
+<button type="button" id="cars-empty-reset" class="btn sm">Reset all filters</button>
 </div>
-</section>'''
-    page('cars.html', 'Used cars for sale — AutoFete', body, 'cars')
+<p class="count"><span>Showing <b id="cars-count">{len(CARS)}</b> of {len(CARS)} cars</span><span>EMI shown for 20% down payment, 9.5% interest, 5 years</span></p>
+</div>
+</section>
+<div id="compare-tray" class="compare-tray" hidden>
+<div id="compare-tray-items" class="compare-tray-items"></div>
+<div class="compare-tray-actions"><button type="button" id="compare-clear" class="btn ghost sm">Clear</button><button type="button" id="compare-go" class="btn sm">Compare</button></div>
+</div>
+<div id="compare-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title" hidden>
+<div class="modal-dialog"><div class="modal-head"><h2 id="compare-modal-title" style="font-size:22px">Side-by-side car comparison</h2><button type="button" id="compare-close" class="icon-btn" aria-label="Close comparison">&times;</button></div><div id="compare-body" class="modal-body"></div></div>
+</div>'''
+    page('cars.html', 'Used cars for sale — Ragavendra', body, 'cars', extra=json_script('af-cars-data', cars_payload()))
 
 # ------------------------------------------------------------------ car detail
 def build_car(c):
     uid = c['slug'][:10].replace('-', '')
     e = emi(c['price'])
     overall = round(sum(c['scores']) / len(c['scores']) / 10, 1)
+    t_str = title(c)
     keyf = [('Year', c['year']), ('Kilometres', inr(c['km'], False) + ' km'), ('Fuel', c['fuel']), ('Transmission', c['gear']),
             ('Owner', c['owner'] + ' owner'), ('Registration', c['reg']), ('Colour', c['cname']), ('Location', c['city'])]
     specs = [('Engine', c['engine']), ('Max power', c['power']), ('Max torque', c['torque']), ('Mileage', c['mileage']), ('Seats', c['seats']), ('Boot space', c['boot']),
@@ -569,19 +774,33 @@ def build_car(c):
         ftitle, btn, okmsg = 'Get notified', 'Notify me', DEMO_NOTE
     date_fields = '' if st == 'sold' else f'''<div class="row2"><div class="field"><label for="d-date">Preferred date</label><input id="d-date" name="date" type="date" required></div>
 <div class="field"><label for="d-slot">Time</label><select id="d-slot" name="slot"><option>Morning (10 am – 1 pm)</option><option>Afternoon (1 pm – 4 pm)</option><option>Evening (4 pm – 7 pm)</option></select></div></div>
-<div class="field"><label for="d-where">Where</label><select id="d-where" name="where"><option>At the AutoFete hub, {E(c['city'])}</option><option>At my home (within city limits)</option></select></div>'''
+<div class="field"><label for="d-where">Where</label><select id="d-where" name="where"><option>At the Ragavendra hub, {E(c['city'])}</option><option>At my home (within city limits)</option></select></div>'''
+    swatch = f'<span class="swatch-dot" style="background:{c["colour"]}"></span>'
+    kf_html = ''.join(
+        f'<div><dt>{a}</dt><dd>{swatch if a == "Colour" else ""}{E(b)}</dd></div>'
+        for a, b in keyf
+    )
     body = f'''
-<div class="wrap crumbs"><a href="../index.html">Home</a><span>/</span><a href="../cars.html">Used cars</a><span>/</span>{E(title(c))}</div>
+<div class="wrap crumbs"><a href="../index.html">Home</a><span>/</span><a href="../cars.html">Used cars</a><span>/</span>{E(t_str)}</div>
 <section class="wrap detail">
 <div>
-<div class="title"><span class="tag {st}" style="justify-self:start;background:var(--panel)">{SNAME[st]}</span><h1>{E(title(c))} {E(c['variant'])}</h1>
+<div class="title">
+<div class="title-top">
+<span class="tag {st}" style="background:var(--panel)">{SNAME[st]}</span>
+<div class="detail-actions">
+<button type="button" class="chip-btn" data-save-kind="car" data-save-slug="{c['slug']}" data-save-title="{E(t_str)}" data-save-sub="{E(c['city'])} · {inr(c['km'], False)} km" data-save-price="{inr(c['price'])}" data-save-href="cars/{c['slug']}.html" data-save-colour="{c['colour']}" aria-pressed="false">{HEART_ICO}<span class="save-label">Save</span></button>
+<button type="button" class="chip-btn" data-cmp-slug="{c['slug']}" aria-pressed="false">{CMP_ICO}<span class="cmp-label">Compare</span></button>
+<button type="button" class="chip-btn" data-share-title="{E(t_str)}">{SHARE_ICO}<span>Share</span></button>
+</div>
+</div>
+<h1>{E(t_str)} {E(c['variant'])}</h1>
 <ul class="chips"><li>{inr(c['km'], False)} km</li><li>{c['fuel']}</li><li>{E(c['gear'])}</li><li>{c['owner']} owner</li><li>{E(c['city'])}</li></ul></div>
-<div class="gallery">
+<div class="gallery" tabindex="0" aria-label="Car photo views, use left and right arrow keys to switch">
 <input class="vh" type="radio" name="g" id="g-side" checked aria-label="Side view"><input class="vh" type="radio" name="g" id="g-front" aria-label="Front view"><input class="vh" type="radio" name="g" id="g-cabin" aria-label="Cabin view">
-<div class="views"><div class="v v-side">{car_side(c['colour'], c['type'], 'd' + uid, title(c) + ', side view')}</div><div class="v v-front">{car_front(c['colour'], c['type'], 'f' + uid, title(c) + ', front view')}</div><div class="v cab v-cabin">{cabin(c['colour'], 'k' + uid, title(c) + ', cabin view')}</div></div>
+<div class="views"><div class="v v-side">{car_side(c['colour'], c['type'], 'd' + uid, t_str + ', side view')}</div><div class="v v-front">{car_front(c['colour'], c['type'], 'f' + uid, t_str + ', front view')}</div><div class="v cab v-cabin">{cabin(c['colour'], 'k' + uid, t_str + ', cabin view')}</div></div>
 <div class="thumbs"><label for="g-side">Side</label><label for="g-front">Front</label><label for="g-cabin">Cabin</label></div>
 </div>
-<dl class="keyfacts">{''.join(f'<div><dt>{a}</dt><dd>{E(b)}</dd></div>' for a, b in keyf)}</dl>
+<dl class="keyfacts">{kf_html}</dl>
 
 <div class="block"><h2>About this car</h2><p class="lead" style="color:var(--ink)">{E(c['desc'])}</p></div>
 <div class="block"><h2>Features</h2><ul class="ticks">{''.join(f'<li>{E(f)}</li>' for f in c['feats'])}</ul></div>
@@ -597,7 +816,26 @@ def build_car(c):
 <div class="pricebox">
 <span class="small">Fixed price, includes RC transfer</span>
 <div class="big">{inr(c['price'])}</div>
-<p class="emi">EMI from <b>{inr(e)}/month</b><br><span class="small">With {inr(c['price'] * .2)} down, 9.5% interest, 60 months</span></p>
+<p class="emi">EMI from <b id="emi-headline">{inr(e)}/month</b><br><span class="small" id="emi-headline-sub">With {inr(c['price'] * .2)} down, 9.5% interest, 60 months</span></p>
+<details class="emi-calc" id="emi-calc" data-price="{c['price']}">
+<summary><span>Customise EMI</span><b id="emi-monthly">{inr(e)}/mo</b></summary>
+<div class="emi-calc-body">
+<div class="emi-row"><label for="emi-down"><span>Down payment</span><span id="emi-down-val">20% ({inr(c['price'] * .2)})</span></label><input id="emi-down" type="range" min="10" max="50" step="5" value="20"></div>
+<div class="emi-row"><label><span>Tenure</span></label><div class="tenure-pills"><button type="button" data-tenure="24">24m</button><button type="button" data-tenure="36">36m</button><button type="button" data-tenure="48">48m</button><button type="button" class="active" data-tenure="60">60m</button><button type="button" data-tenure="72">72m</button></div></div>
+<div class="emi-row"><label for="emi-rate"><span>Interest rate</span><span id="emi-rate-val">9.5% p.a.</span></label><input id="emi-rate" type="range" min="8" max="13.5" step="0.25" value="9.5"></div>
+<div class="emi-split" aria-hidden="true"><div id="emi-bar-p" class="p" style="width:78%"></div><div id="emi-bar-i" class="i" style="width:22%"></div></div>
+<div class="emi-nums"><div><span>Loan</span><b id="emi-principal">{inr(c['price'] * .8)}</b></div><div><span>Interest</span><b id="emi-interest">—</b></div><div><span>Total</span><b id="emi-total">—</b></div></div>
+</div>
+</details>
+<details class="breakdown">
+<summary>What’s included in {inr(c['price'])}</summary>
+<ul>
+<li><span>Vehicle price</span><span>{inr(c['price'])}</span></li>
+<li><span>RC transfer &amp; RTO paperwork</span><strong>Included</strong></li>
+<li><span>140-point inspection &amp; detailing</span><strong>Included</strong></li>
+<li><span>6-month engine &amp; gearbox warranty</span><strong>Included</strong></li>
+</ul>
+</details>
 {notice}
 <form data-ok="{E(okmsg)}">
 <h3>{ftitle}</h3>
@@ -609,13 +847,20 @@ def build_car(c):
 <p class="ok" role="status"></p>
 </form>
 </div>
-<div class="seller"><h3>AutoFete {E(c['city'])} hub</h3><span>Sold and serviced by AutoFete</span><span>6-month engine & gearbox warranty</span><span>7-day, 500 km return window</span><span>Call +91 98400 12345</span></div>
+<div class="seller"><h3>Ragavendra {E(c['city'])} hub</h3><span>Sold and serviced by Ragavendra</span><span>6-month engine &amp; gearbox warranty</span><span>7-day, 500 km return window</span><span>Call +91 98400 12345</span></div>
 </aside>
 </section>
 <section class="band" style="background:var(--panel)"><div class="wrap">
 <div class="sec-head"><h2>Similar cars</h2><a href="../cars.html">See all cars →</a></div>
-<div class="grid">{''.join(car_card(x, '../') for x in sim)}</div></div></section>'''
-    page(f"cars/{c['slug']}.html", f"{title(c)} {c['variant']} — AutoFete", body, 'cars', desc=c['desc'], forms=True)
+<div class="grid">{''.join(car_card(x, '../') for x in sim)}</div></div></section>
+<div id="compare-tray" class="compare-tray" hidden>
+<div id="compare-tray-items" class="compare-tray-items"></div>
+<div class="compare-tray-actions"><button type="button" id="compare-clear" class="btn ghost sm">Clear</button><button type="button" id="compare-go" class="btn sm">Compare</button></div>
+</div>
+<div id="compare-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title" hidden>
+<div class="modal-dialog"><div class="modal-head"><h2 id="compare-modal-title" style="font-size:22px">Side-by-side car comparison</h2><button type="button" id="compare-close" class="icon-btn" aria-label="Close comparison">&times;</button></div><div id="compare-body" class="modal-body"></div></div>
+</div>'''
+    page(f"cars/{c['slug']}.html", f"{t_str} {c['variant']} — Ragavendra", body, 'cars', desc=c['desc'], extra=json_script('af-cars-data', cars_payload()))
 
 # ------------------------------------------------------------------ events
 def lights_svg():
@@ -627,18 +872,75 @@ def lights_svg():
 
 
 def build_events():
-    catnav = ''.join(f'<a href="#{k}">{n}</a>' for k, n, _ in CATS) + '<a href="#plan">Plan my event</a>'
-    occ = ''.join(f'<div class="occ"><h3>{t}</h3><p>{d}</p><ul class="chips">{"".join(f"<li>{x}</li>" for x in s)}</ul></div>' for t, d, s in OCCASIONS)
+    catnav = ''.join(f'<a href="#{k}">{n}</a>' for k, n, _ in CATS) + '<a href="#event-estimator">Budget estimator</a><a href="#plan">Plan my event</a>'
+    occ = ''.join(
+        f'<div class="occ"><h3>{t}</h3><p>{d}</p><ul class="chips">{"".join(f"<li>{x}</li>" for x in s)}</ul>'
+        f'<button type="button" class="btn soft sm" data-occ-load="{E(t)}" data-occ-cats="{E(",".join(s))}" data-occ-guests="{g}">Load into planner →</button></div>'
+        for t, d, s, g in OCCASIONS
+    )
+    cities = sorted({a.strip() for v in V for a in v['areas'].split(',')})
+    city_opts = '<option value="all">All service areas</option>' + ''.join(f'<option value="{E(ct)}">{E(ct)}</option>' for ct in cities)
     secs = ''.join(f'''<section class="cat band" id="{k}"><div class="wrap">
 <div class="sec-head"><div><h2>{n}</h2><p>{d}</p></div></div>
 <div class="grid">{''.join(vendor_card(v) for v in V if v['cat'] == k)}</div></div></section>''' for k, n, d in CATS)
     checks = ''.join(f'<label><input type="checkbox" name="svc" value="{n}">{n}</label>' for _, n, _ in CATS)
+
+    est_selects = []
+    for k, n, _ in CATS:
+        opts = ['<option value="">Not needed</option>']
+        for v in V:
+            if v['cat'] != k:
+                continue
+            for idx, (pname, pprice, punit, _) in enumerate(v['pk']):
+                sel_attr = ' selected' if idx == 0 and v == next(x for x in V if x['cat'] == k) and k in ('catering', 'decoration') else ''
+                opts.append(f'<option value="{v["slug"]}::{idx}"{sel_attr}>{E(v["name"])} — {E(pname)} ({inr(pprice)} {punit})</option>')
+        est_selects.append(f'<div class="field"><label for="est-{k}">{E(n)}</label><select id="est-{k}" class="est-cat-select" data-cat-name="{E(n)}">{"".join(opts)}</select></div>')
+
     body = f'''
 <section class="phead events">{lights_svg()}<div class="wrap"><h1>Event services</h1>
-<p>Caterers, decorators, cake studios, photographers and musicians we have worked with — compare their packages and prices, then send one enquiry for everything you need.</p>
+<p>Caterers, decorators, cake studios, photographers and musicians we have worked with — compare their packages, estimate your total budget and send one enquiry.</p>
 <nav class="catnav scroll" aria-label="Service types">{catnav}</nav></div></section>
-<section class="wrap band"><h2 style="margin-bottom:20px">Plan by occasion</h2><div class="occasions">{occ}</div></section>
+
+<section class="wrap band" style="padding-bottom:10px">
+<div class="toolbar-top" style="grid-template-columns:1.5fr 1fr auto">
+<div class="field search-box"><label class="vh" for="v-search">Search vendors</label>{SEARCH_ICO}<input id="v-search" type="text" placeholder="Search caterers, biryani, mandap, DJ, cake flavours…"></div>
+<div class="field"><label class="vh" for="v-city">City or region</label><select id="v-city" aria-label="Service area">{city_opts}</select></div>
+<button type="button" id="v-reset" class="btn soft sm" hidden>Reset</button>
+</div>
+</section>
+
+<section class="wrap band" style="padding-top:20px"><h2 style="margin-bottom:20px">Plan by occasion</h2><div class="occasions">{occ}</div></section>
 {secs}
+<div class="wrap band" id="vendors-empty" hidden><div class="empty-state"><h3>No vendors match your search</h3><p class="small">Try clearing the search text or choosing "All service areas".</p></div></div>
+
+<section class="estimator band" id="event-estimator">
+<div class="wrap">
+<div class="sec-head"><div><h2>Estimate your event budget</h2><p>Mix and match vendor packages to get an instant ballpark total, then apply it to your enquiry.</p></div></div>
+<div class="est-grid">
+<div class="est-controls">
+<div class="field">
+<label for="est-guests-num">Guest count</label>
+<div class="est-guests-row">
+<input id="est-guests" type="range" min="20" max="1500" step="10" value="200" aria-label="Guest count slider">
+<input id="est-guests-num" type="number" min="10" max="2000" value="200">
+</div>
+</div>
+{''.join(est_selects)}
+</div>
+<div class="est-summary">
+<h3>Estimated breakdown</h3>
+<div id="est-lines" class="est-lines"></div>
+<div class="est-total-box">
+<div class="est-total-row"><span>Estimated total</span><strong id="est-total">₹0</strong></div>
+<div class="est-total-row small"><span>30% booking advance</span><b id="est-advance">₹0</b></div>
+</div>
+<button type="button" id="est-apply" class="btn gold block">Apply estimate to enquiry form →</button>
+<p class="small" style="margin:0">Includes GST. Per-kg cakes scale automatically (~1 kg per 25 guests).</p>
+</div>
+</div>
+</div>
+</section>
+
 <section class="plan band" id="plan"><div class="wrap plan-grid">
 <div><h2>Plan my event</h2><p style="margin-top:12px;font-size:17px">Tell us the date, the guest count and what you need. We’ll check availability with the vendors and send you a combined quote.</p>
 <ol class="steps gold" style="grid-template-columns:minmax(0,1fr);gap:14px;margin-top:28px">
@@ -649,7 +951,7 @@ def build_events():
 <div class="hide-on-sent" style="display:grid;gap:12px">
 <div class="row2"><div class="field"><label for="p-name">Your name</label><input id="p-name" name="name" type="text" autocomplete="name" required></div>
 <div class="field"><label for="p-phone">Phone</label><input id="p-phone" name="phone" type="tel" autocomplete="tel" required></div></div>
-<div class="row2"><div class="field"><label for="p-occ">Occasion</label><select id="p-occ" name="occasion">{''.join(f'<option>{t}</option>' for t, _, _ in OCCASIONS)}<option>Other</option></select></div>
+<div class="row2"><div class="field"><label for="p-occ">Occasion</label><select id="p-occ" name="occasion">{''.join(f'<option>{t}</option>' for t, _, _, _ in OCCASIONS)}<option>Other</option></select></div>
 <div class="field"><label for="p-date">Event date</label><input id="p-date" name="date" type="date" required></div></div>
 <div class="row2"><div class="field"><label for="p-guests">Number of guests</label><input id="p-guests" name="guests" type="number" min="1" inputmode="numeric" required></div>
 <div class="field"><label for="p-city">City</label><input id="p-city" name="city" type="text" autocomplete="address-level2"></div></div>
@@ -658,7 +960,7 @@ def build_events():
 <button class="btn gold" type="submit">Send enquiry</button></div>
 <p class="ok" role="status"></p>
 </form></div></section>'''
-    page('events.html', 'Event services — AutoFete', body, 'events', forms=True)
+    page('events.html', 'Event services — Ragavendra', body, 'events', extra=json_script('af-vendors-data', vendors_payload()))
 
 
 def build_vendor(v):
@@ -667,12 +969,21 @@ def build_vendor(v):
     if len(others) < 2:
         others += [x for x in V if x['cat'] != v['cat']][:2 - len(others)]
     pk = ''.join(f'''<div class="pkg"><h3>{E(n)}</h3><div class="amt">{inr(a)} <small>{u}</small></div><ul class="ticks">{''.join(f'<li>{E(i)}</li>' for i in it)}</ul>
-<a class="btn {"gold" if j == 1 else "ghost"} sm" href="#enquire">Choose {E(n)}</a></div>''' for j, (n, a, u, it) in enumerate(v['pk']))
+<a class="btn {"gold" if j == 1 else "ghost"} sm" href="#enquire" data-choose-pkg="{j}">Choose {E(n)}</a></div>''' for j, (n, a, u, it) in enumerate(v['pk']))
+    addon_checks = ''.join(f'<label><span><input type="checkbox" class="addon-chk" name="addon" value="{E(a)}" data-price="{E(b)}"> {E(a)}</span><span>{E(b)}</span></label>' for a, b in v['addons'])
+    v_payload = dict(slug=v['slug'], name=v['name'], pk=v['pk'], addons=v['addons'], defaultGuests=150)
     body = f'''
 <div class="wrap crumbs"><a href="../index.html">Home</a><span>/</span><a href="../events.html">Event services</a><span>/</span><a href="../events.html#{v['cat']}">{CNAME[v['cat']]}</a><span>/</span>{E(v['name'])}</div>
 <section class="wrap vhead">
 <div class="art">{illus(v['cat'], v['bg'], v['fg'], v['ac'], 'h' + uid, CNAME[v['cat']] + ' illustration for ' + v['name'])}</div>
-<div class="vinfo"><span class="tag" style="justify-self:start;background:var(--panel);color:var(--gold-ink)">{CNAME[v['cat']]}</span>
+<div class="vinfo">
+<div class="title-top">
+<span class="tag" style="background:var(--panel);color:var(--gold-ink)">{CNAME[v['cat']]}</span>
+<div class="detail-actions">
+<button type="button" class="chip-btn" data-save-kind="vendor" data-save-slug="{v['slug']}" data-save-title="{E(v['name'])}" data-save-sub="{E(CNAME[v['cat']])}" data-save-price="{inr(v['start'])} {v['unit']}" data-save-href="events/{v['slug']}.html" data-save-colour="{v['ac']}" data-save-cat="{E(CNAME[v['cat']])}" aria-pressed="false">{HEART_ICO}<span class="save-label">Save</span></button>
+<button type="button" class="chip-btn" data-share-title="{E(v['name'])}">{SHARE_ICO}<span>Share</span></button>
+</div>
+</div>
 <h1>{E(v['name'])}</h1><p class="lead">{E(v['tag'])}</p>
 <dl class="qf"><div><dt>Starting price</dt><dd>{inr(v['start'])} {v['unit']}</dd></div><div><dt>Event size</dt><dd>{E(v['guests'])}</dd></div>
 <div><dt>Serves</dt><dd>{E(v['areas'])}</dd></div><div><dt>Book at least</dt><dd>{v['lead']} ahead</dd></div></dl>
@@ -681,11 +992,11 @@ def build_vendor(v):
 <section class="wrap vbody">
 <div>
 <div class="block" style="margin-top:20px"><h2>About</h2><p class="lead" style="color:var(--ink)">{E(v['about'])}</p></div>
-<div class="block" id="packages"><h2>Packages</h2><div class="pkgs">{pk}</div><p class="small" style="margin-top:12px">Prices include GST. Final quote depends on date, venue and guest count.</p></div>
+<div class="block" id="packages"><h2>Packages</h2><div class="pkgs">{pk}</div><p class="small" style="margin-top:12px">Prices include GST. Click any package to pre-fill the quote calculator.</p></div>
 <div class="block"><h2>{v['listh']}</h2><ul class="menu">{''.join(f'<li>{E(i)}</li>' for i in v['items'])}</ul></div>
 <div class="block"><h2>Add-ons</h2><table><tbody>{''.join(f'<tr><th scope="row">{E(a)}</th><td class="num">{E(b)}</td></tr>' for a, b in v['addons'])}</tbody></table></div>
 <div class="block"><h2>How booking works</h2><ol class="steps gold" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))">
-<li><h3>Enquire</h3><p>Send your date, guest count and package.</p></li><li><h3>Call & quote</h3><p>The vendor calls within a day with a final quote.</p></li>
+<li><h3>Enquire</h3><p>Send your date, guest count and package.</p></li><li><h3>Call &amp; quote</h3><p>The vendor calls within a day with a final quote.</p></li>
 <li><h3>Advance</h3><p>Pay 30% to block the date.</p></li><li><h3>Event day</h3><p>Balance is due two days before.</p></li></ol></div>
 </div>
 <aside><form class="enquiry" id="enquire" data-ok="{DEMO_NOTE}">
@@ -694,8 +1005,14 @@ def build_vendor(v):
 <div class="field"><label for="e-name">Your name</label><input id="e-name" name="name" type="text" autocomplete="name" required></div>
 <div class="field"><label for="e-phone">Phone</label><input id="e-phone" name="phone" type="tel" autocomplete="tel" required></div>
 <div class="row2"><div class="field"><label for="e-date">Event date</label><input id="e-date" name="date" type="date" required></div>
-<div class="field"><label for="e-guests">Guests</label><input id="e-guests" name="guests" type="number" min="1" inputmode="numeric"></div></div>
+<div class="field"><label for="e-guests">Guests</label><input id="e-guests" name="guests" type="number" min="10" value="150" inputmode="numeric"></div></div>
 <div class="field"><label for="e-pkg">Package</label><select id="e-pkg" name="package">{''.join(f'<option>{E(n)} — {inr(a)} {u}</option>' for n, a, u, _ in v['pk'])}<option>Not sure yet</option></select></div>
+<div class="vendor-quote" id="vendor-quote">
+<div class="vendor-quote-total"><span>Estimated quote</span><strong id="vq-total">—</strong></div>
+<span class="small" id="vq-note">Select a package to preview an estimate</span>
+<span class="small">30% booking advance: <b id="vq-advance">—</b></span>
+<div class="addon-list">{addon_checks}</div>
+</div>
 <div class="field"><label for="e-notes">Notes</label><textarea id="e-notes" name="notes" placeholder="Venue, timings, special requests"></textarea></div>
 <button class="btn gold block" type="submit">Send enquiry</button></div>
 <p class="ok" role="status"></p>
@@ -704,7 +1021,7 @@ def build_vendor(v):
 <section class="band" style="background:var(--panel)"><div class="wrap">
 <div class="sec-head"><h2>You might also like</h2><a href="../events.html">All event services →</a></div>
 <div class="grid">{''.join(vendor_card(x, '../') for x in others[:3])}</div></div></section>'''
-    page(f"events/{v['slug']}.html", f"{v['name']} — {CNAME[v['cat']]} — AutoFete", body, 'events', desc=v['tag'], forms=True)
+    page(f"events/{v['slug']}.html", f"{v['name']} — {CNAME[v['cat']]} — Ragavendra", body, 'events', desc=v['tag'], extra=json_script('af-vendor-data', v_payload))
 
 
 build_home(); build_cars(); build_events()
